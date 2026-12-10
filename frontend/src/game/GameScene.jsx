@@ -9,32 +9,110 @@ import City from './City';
 import NPC from './NPC';
 import HealingTouch from './HealingTouch';
 
-const CIVILIANS = [
-  { name: 'Maya', position: [3, 0, -2] },
-  { name: 'Arun', position: [-28, 0, 18] },
-  { name: 'Nina', position: [45, 0, -35] },
-  { name: 'Dev', position: [-55, 0, -42] },
-  { name: 'Sara', position: [72, 0, 55] },
-  { name: 'Ravi', position: [-78, 0, 65] },
-  { name: 'Aisha', position: [18, 0, 78] },
-  { name: 'Kabir', position: [-15, 0, -75] },
-  { name: 'Meera', position: [88, 0, -12] },
-  { name: 'Ishaan', position: [-92, 0, -5] },
-  { name: 'Tara', position: [58, 0, 88] },
-  { name: 'Vikram', position: [-62, 0, -88] },
+const CIVILIAN_NAMES = [
+  'Maya',
+  'Arun',
+  'Nina',
+  'Dev',
+  'Sara',
+  'Ravi',
+  'Aisha',
+  'Kabir',
+  'Meera',
+  'Ishaan',
+  'Tara',
+  'Vikram',
 ];
 
-function GameWorld({ onHelp }) {
+const ROUND_SPAWN_POSITIONS = {
+  1: [
+    [0, 0, -8],
+    [7, 0, 2],
+    [-7, 0, 2],
+    [0, 0, 9],
+    [0, 0, -15],
+    [15, 0, 2],
+    [-15, 0, 2],
+    [0, 0, 17],
+    [7, 0, -8],
+    [-7, 0, -8],
+    [7, 0, 9],
+    [-7, 0, 9],
+  ],
+  2: [
+    [0, 0, -32],
+    [32, 0, 0],
+    [-32, 0, 0],
+    [0, 0, 32],
+    [32, 0, 32],
+    [-32, 0, 32],
+    [32, 0, -32],
+    [-32, 0, -32],
+    [64, 0, 0],
+    [-64, 0, 0],
+    [0, 0, 64],
+    [0, 0, -64],
+  ],
+  3: [
+    [64, 0, 0],
+    [-64, 0, 0],
+    [0, 0, 64],
+    [0, 0, -64],
+    [64, 0, 32],
+    [-64, 0, -32],
+    [32, 0, 64],
+    [-32, 0, -64],
+    [64, 0, 64],
+    [-64, 0, -64],
+    [32, 0, -32],
+    [-32, 0, 32],
+  ],
+  4: [
+    [96, 0, 0],
+    [-96, 0, 0],
+    [0, 0, 96],
+    [0, 0, -96],
+    [96, 0, 32],
+    [-96, 0, -32],
+    [32, 0, 96],
+    [-32, 0, -96],
+    [64, 0, 64],
+    [-64, 0, -64],
+    [96, 0, 64],
+    [-96, 0, 64],
+  ],
+  5: [
+    [96, 0, 96],
+    [-96, 0, -96],
+    [96, 0, -64],
+    [-96, 0, 64],
+    [64, 0, 96],
+    [-64, 0, -96],
+    [96, 0, 32],
+    [-96, 0, -32],
+    [32, 0, 96],
+    [-32, 0, -96],
+    [64, 0, -64],
+    [-64, 0, 64],
+  ],
+};
+
+function GameWorld({ onHelp, round, canHelp }) {
   const playerRef = useRef(null);
   const [healingActive, setHealingActive] = useState(false);
 
   const activateHealing = () => {
+    if (!canHelp) return;
+
     setHealingActive(true);
 
     setTimeout(() => {
       setHealingActive(false);
     }, 1800);
   };
+
+  const positions =
+    ROUND_SPAWN_POSITIONS[Math.min(round, 5)];
 
   return (
     <>
@@ -57,21 +135,26 @@ function GameWorld({ onHelp }) {
         onHeal={activateHealing}
       />
 
-      {CIVILIANS.map((civilian) => (
+      {CIVILIAN_NAMES.map((name, index) => (
         <NPC
-          key={civilian.name}
-          name={civilian.name}
-          position={civilian.position}
+          key={`${round}-${name}`}
+          name={name}
+          position={positions[index]}
           onHelp={onHelp}
           healingActive={healingActive}
           playerRef={playerRef}
+          canHelp={canHelp}
         />
       ))}
     </>
   );
 }
 
-export default function GameScene({ onHelp }) {
+export default function GameScene({
+  onHelp,
+  round = 1,
+  canHelp = true,
+}) {
   return (
     <Canvas
       shadows
@@ -82,7 +165,11 @@ export default function GameScene({ onHelp }) {
       gl={{ antialias: true }}
     >
       <Suspense fallback={null}>
-        <GameWorld onHelp={onHelp} />
+        <GameWorld
+          onHelp={onHelp}
+          round={round}
+          canHelp={canHelp}
+        />
       </Suspense>
     </Canvas>
   );
