@@ -25,6 +25,7 @@ const CIVILIAN_NAMES = [
 ];
 
 const ROUND_SPAWN_POSITIONS = {
+  
   1: [
     [0, 0, -8],
     [7, 0, 2],
@@ -34,11 +35,14 @@ const ROUND_SPAWN_POSITIONS = {
     [15, 0, 2],
     [-15, 0, 2],
     [0, 0, 17],
-    [7, 0, -8],
-    [-7, 0, -8],
-    [7, 0, 9],
-    [-7, 0, 9],
+
+    // Meera, Ishaan, Tara and Vikram
+    [24, 0, 0],
+    [-24, 0, 0],
+    [0, 0, 24],
+    [0, 0, -24],
   ],
+
   2: [
     [0, 0, -32],
     [32, 0, 0],
