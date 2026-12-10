@@ -245,3 +245,144 @@ body {
   font-size: 11px;
   font-weight: bold;
 }
+
+
+/* Game result overlay */
+
+/* =================================
+   FUTURISTIC MISSION RESULT SCREENS
+================================= */
+
+.game-result {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 30px 20px;
+  overflow: hidden;
+
+  background: rgba(2, 8, 15, 0.78);
+  backdrop-filter: blur(9px);
+}
+
+/* Central holographic panel */
+.game-result::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: min(720px, 92vw);
+  height: min(510px, 85vh);
+
+  background:
+    radial-gradient(
+      ellipse at 50% 15%,
+      rgba(40, 110, 140, 0.22),
+      transparent 65%
+    ),
+    linear-gradient(
+      145deg,
+      rgba(8, 25, 38, 0.97),
+      rgba(2, 9, 17, 0.98)
+    );
+
+  border: 2px solid rgba(120, 220, 255, 0.75);
+  clip-path: polygon(
+    0 7%, 5% 0, 95% 0, 100% 7%,
+    100% 93%, 95% 100%, 5% 100%, 0 93%
+  );
+
+  box-shadow:
+    0 0 25px rgba(0, 200, 255, 0.25),
+    inset 0 0 45px rgba(0, 160, 220, 0.12);
+}
+
+/* Keep content above the panel */
+.game-result h1,
+.game-result h2,
+.game-result p,
+.game-result button {
+  position: relative;
+  z-index: 1;
+}
+
+/* Main result heading */
+.game-result h1 {
+  margin: 0;
+  color: #f4d35e;
+  font-size: clamp(34px, 6vw, 62px);
+  letter-spacing: 5px;
+  text-shadow: 0 0 25px rgba(244, 211, 94, 0.65);
+}
+
+/* Result subtitle */
+.game-result h2 {
+  margin-top: 28px;
+  color: #a8eaff;
+  font-size: clamp(17px, 3vw, 25px);
+  letter-spacing: 3px;
+}
+
+.game-result p {
+  margin-top: 18px;
+  color: #d5e5ed;
+  font-size: 16px;
+}
+
+/* Result button */
+.game-result button {
+  min-width: 210px;
+  margin-top: 38px;
+  padding: 17px 35px;
+
+  background: linear-gradient(135deg, #eac34e, #fff0a0);
+  border: 2px solid #fff0a0;
+  color: #101820;
+
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  cursor: pointer;
+
+  clip-path: polygon(
+    8% 0, 100% 0, 100% 80%,
+    92% 100%, 0 100%, 0 20%
+  );
+
+  transition: 0.25s ease;
+}
+
+.game-result button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 28px rgba(244, 211, 94, 0.7);
+}
+
+/* GAME OVER — red warning theme */
+.game-result.game-over::before {
+  border-color: rgba(255, 80, 80, 0.85);
+  box-shadow:
+    0 0 30px rgba(255, 40, 40, 0.3),
+    inset 0 0 50px rgba(180, 20, 30, 0.15);
+}
+
+.game-result.game-over h1 {
+  color: #ff5c5c;
+  text-shadow: 0 0 28px rgba(255, 50, 50, 0.75);
+}
+
+.game-result.game-over h2 {
+  color: #ff9999;
+}
+
+.game-result.game-over button {
+  background: linear-gradient(135deg, #d93645, #ff7777);
+  border-color: #ff9999;
+  color: white;
+}
+
+.game-result.game-over button:hover {
+  box-shadow: 0 0 30px rgba(255, 60, 60, 0.65);
+}

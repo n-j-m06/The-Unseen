@@ -5,7 +5,7 @@ import GameTimer from './game/GameTimer';
 import { createRipple } from './game/rippleEffects';
 
 const TOTAL_CIVILIANS = 12;
-const ROUND_DURATION = 120;
+const ROUND_DURATION = 240;
 
 function App() {
   const [gameStarted, setGameStarted] = useState(false);
@@ -134,7 +134,7 @@ function App() {
           )}
 
           {gameStatus === 'gameOver' && (
-            <div className="game-result">
+            <div className="game-result game-over">
               <h1>TIME'S UP!</h1>
               <h2>RESCUE FAILED</h2>
               <p>

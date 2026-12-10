@@ -34,6 +34,69 @@ const BEHAVIOUR_SETTINGS = {
   organiser: { speed: 0.5, radius: 1.5 },
 };
 
+const NPC_RADIUS = 0.45;
+
+const BUILDINGS = [];
+
+for (let x = -3; x < 3; x++) {
+  for (let z = -3; z < 3; z++) {
+    const centerX = (x + 0.5) * 32;
+    const centerZ = (z + 0.5) * 32;
+
+    [
+      [-5.5, -5.5],
+      [5.5, -5.5],
+      [-5.5, 5.5],
+      [5.5, 5.5],
+    ].forEach(([offsetX, offsetZ]) => {
+      BUILDINGS.push({
+        x: centerX + offsetX,
+        z: centerZ + offsetZ,
+        halfWidth: 4,
+        halfDepth: 4,
+      });
+    });
+  }
+}
+
+function collidesWithBuilding(x, z) {
+  return BUILDINGS.some((building) => {
+    const closestX = Math.max(
+      building.x - building.halfWidth,
+      Math.min(x, building.x + building.halfWidth)
+    );
+
+    const closestZ = Math.max(
+      building.z - building.halfDepth,
+      Math.min(z, building.z + building.halfDepth)
+    );
+
+    const dx = x - closestX;
+    const dz = z - closestZ;
+
+    return dx * dx + dz * dz < NPC_RADIUS * NPC_RADIUS;
+  });
+}
+
+function collidesWithCar(x, z, player) {
+  const cars = player?.userData?.trafficCars || [];
+
+  return cars.some((car) => {
+    if (!car) return false;
+
+    const halfX = car.axis === 'x' ? 1.4 : 0.7;
+    const halfZ = car.axis === 'x' ? 0.7 : 1.4;
+
+    const dx = Math.max(0, Math.abs(x - car.x) - halfX);
+    const dz = Math.max(0, Math.abs(z - car.z) - halfZ);
+
+    return (
+      dx * dx + dz * dz <
+      (NPC_RADIUS + 0.25) * (NPC_RADIUS + 0.25)
+    );
+  });
+}
+
 function NPC({
   position = [3, 0, -2],
   name = 'Civilian',
@@ -152,21 +215,38 @@ function NPC({
     }
 
     // Move towards the selected destination.
-    if (distance > 0.2) {
-      const directionX = dx / distance;
-      const directionZ = dz / distance;
+   if (distance > 0.2) {
+  const directionX = dx / distance;
+  const directionZ = dz / distance;
 
-      const step = Math.min(
-        movement.speed * delta,
-        distance
-      );
+  const step = Math.min(
+    movement.speed * delta,
+    distance
+  );
 
-      npc.position.x += directionX * step;
-      npc.position.z += directionZ * step;
+  const nextX = npc.position.x + directionX * step;
+  const nextZ = npc.position.z + directionZ * step;
 
-      npc.rotation.y = Math.atan2(directionX, directionZ);
-    }
-  });
+  // Only move if the next position is outside buildings.
+  if (
+  !collidesWithBuilding(nextX, nextZ) &&
+  !collidesWithCar(nextX, nextZ, player)
+) {
+    npc.position.x = nextX;
+    npc.position.z = nextZ;
+
+    npc.rotation.y = Math.atan2(directionX, directionZ);
+  } else {
+    // Choose another wandering destination.
+    targetRef.current = {
+      x: homeRef.current.x,
+      z: homeRef.current.z,
+    };
+
+    wanderTimerRef.current = 0;
+  }
+}
+});
 
   return (
     <group

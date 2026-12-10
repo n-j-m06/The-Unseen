@@ -190,6 +190,23 @@ export default function Traffic({ playerRef }) {
         : null;
     });
 
+// Share current traffic positions with the player and NPCs.
+if (playerRef?.current) {
+  playerRef.current.userData.trafficCars = CAR_DATA.map(
+    (data, index) => {
+      const position = positions[index];
+
+      return position
+        ? {
+            axis: data.axis,
+            x: position.x,
+            z: position.z,
+          }
+        : null;
+    }
+  );
+}
+
     const nextSpeeds = [...speeds.current];
     const desiredSpeeds = [];
 
