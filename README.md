@@ -1,0 +1,149 @@
+# 🌃 THE UNSEEN 
+
+### When darkness falls, someone rises.
+
+**The world doesn't need to know who saved it.**
+
+The Unseen 72 is a 3D city-based rescue game where players take on the role of an unseen hero. Your mission is to navigate a city in crisis, locate civilians, and rescue them before time runs out.
+
+You don't need recognition to be a hero. You just need to make a difference.
+
+---
+
+## 🎮 About the Game
+
+The city is in danger, and people need help. As an anonymous hero, you must explore the urban environment, find civilians, and bring them to safety.
+
+Every second matters. Every rescue counts.
+
+### Game Objective
+
+- Explore the 3D city environment.
+- Find civilians who need help.
+- Rescue as many civilians as possible.
+- Complete the mission before the countdown reaches zero.
+
+### Current Game Setup
+
+| Feature | Details |
+|---|---|
+| Game Mode | Timed Rescue Mission |
+| Civilians per Round | 12 |
+| Round Duration | 240 seconds |
+| Environment | 3D City |
+| Perspective | Third-person |
+| Core Objective | Rescue civilians |
+
+---
+
+## ✨ Features
+
+- **3D City Environment** – Explore an immersive urban environment.
+- **Third-Person Gameplay** – Control your character throughout the city.
+- **Timed Rescue Mission** – Complete your objectives before time runs out.
+- **Civilian Rescue System** – Find and rescue civilians across the environment.
+- **Game Progress Tracking** – Keep track of your rescue progress.
+- **Immersive Audio** – Separate welcome-screen and gameplay music.
+- **Atmospheric Welcome Screen** – A cinematic introduction to the game.
+
+---
+
+## 🛠️ Tech Stack
+
+### Frontend
+- React
+- Vite
+- Three.js
+- React Three Fiber
+- CSS
+
+### Backend
+- Backend application is maintained separately in the `backend/` directory.
+
+---
+
+## 📁 Project Structure
+
+```text
+The Unseen 72/
+│
+├── frontend/
+│   ├── public/
+│   │   └── audio/
+│   │       ├── welcome.mp3
+│   │       └── gameplay.mp3
+│   │
+│   ├── src/
+│   │   ├── game/
+│   │   ├── App.jsx
+│   │   └── index.css
+│   │
+│   ├── package.json
+│   └── ...
+│
+├── backend/
+│
+└── README.md
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+Make sure you have installed:
+
+- [Node.js](https://nodejs.org/)
+- npm
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
+```
+
+### 2. Navigate to the Project
+
+```bash
+cd "The Unseen 72"
+```
+
+### 3. Set Up the Frontend
+
+```bash
+cd frontend
+npm install
+```
+
+### 4. Start the Development Server
+
+```bash
+npm run dev
+```
+
+Open the local URL displayed in your terminal to play the game.
+
+---
+
+## 🎯 Mission Philosophy
+
+A hero doesn't always wear a cape.
+
+Sometimes, the greatest heroes are the ones nobody sees.
+
+**THE UNSEEN 72** is built around the idea that doing something meaningful matters more than being recognized for it.
+
+---
+
+## 👥 Contributors
+
+Developed as a hackathon project.
+
+---
+
+<p align="center">
+  <b>THE UNSEEN 72</b><br/>
+  <i>Be the hero. Stay unseen.</i>
+</p>
