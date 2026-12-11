@@ -314,7 +314,7 @@ function NPC({
       </mesh>
 
       {/* Name label */}
-      {!helped && (
+{!helped && canHelp && (
         <Html
           position={[0, 2.9, 0]}
           center

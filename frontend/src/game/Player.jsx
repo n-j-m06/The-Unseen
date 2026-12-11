@@ -1,5 +1,5 @@
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -75,13 +75,15 @@ function collidesWithCar(x, z, player) {
   });
 }
 
-function Player({ externalRef }) {
+function Player({ externalRef, controlsEnabled = true }) {
   const internalRef = useRef(null);
   const playerRef = externalRef || internalRef;
 
   const keys = useRef({});
   const sprintKeys = useRef({});
   const lastTapTimes = useRef({});
+
+  const controlsEnabledRef = useRef(controlsEnabled);
 
   const cameraAngle = useRef(0);
   const cameraPitch = useRef(0.35);
@@ -90,7 +92,18 @@ function Player({ externalRef }) {
 
   const { camera, gl } = useThree();
 
-  useEffect(() => {
+  // Keep the latest control state available to the game loop.
+  controlsEnabledRef.current = controlsEnabled;
+
+  // Reset sprint timing when awareness is completed,
+  // but preserve the key input received during the graphic.
+  useLayoutEffect(() => {
+    lastTapTimes.current = {};
+    sprintKeys.current = {};
+  }, [controlsEnabled]);
+
+  // Register movement and camera controls.
+  useLayoutEffect(() => {
     const canvas = gl.domElement;
 
     const movementKeys = [
@@ -116,12 +129,13 @@ function Player({ externalRef }) {
 
       event.preventDefault();
 
-      // Ignore automatic key repeats.
       if (event.repeat) return;
 
+      // Always record key presses, including awareness presses.
+      // Movement itself remains locked until all four arrows
+      // have been registered by the awareness graphic.
       const now = performance.now();
 
-      // Detect a double tap on arrow keys.
       if (arrowKeys.includes(event.code)) {
         const previousTap = lastTapTimes.current[event.code];
 
@@ -206,78 +220,80 @@ function Player({ externalRef }) {
     const player = playerRef.current;
     if (!player) return;
 
-    const forward =
-      Number(keys.current.KeyW || keys.current.ArrowUp) -
-      Number(keys.current.KeyS || keys.current.ArrowDown);
+    // Movement remains locked until all four arrow keys
+    // have been pressed once.
+    if (controlsEnabledRef.current) {
+      const forward =
+        Number(keys.current.KeyW || keys.current.ArrowUp) -
+        Number(keys.current.KeyS || keys.current.ArrowDown);
 
-    const sideways =
-      Number(keys.current.KeyD || keys.current.ArrowRight) -
-      Number(keys.current.KeyA || keys.current.ArrowLeft);
+      const sideways =
+        Number(keys.current.KeyD || keys.current.ArrowRight) -
+        Number(keys.current.KeyA || keys.current.ArrowLeft);
 
-    const direction = new THREE.Vector3(
-      -Math.sin(cameraAngle.current),
-      0,
-      -Math.cos(cameraAngle.current)
-    );
-
-    const right = new THREE.Vector3(
-      Math.cos(cameraAngle.current),
-      0,
-      -Math.sin(cameraAngle.current)
-    );
-
-    const movement = new THREE.Vector3()
-      .addScaledVector(direction, forward)
-      .addScaledVector(right, sideways);
-
-    if (movement.lengthSq() > 0) {
-      movement.normalize();
-
-      // Sprint only while a double-tapped arrow key is held.
-      const isSprinting =
-        (forward > 0 && sprintKeys.current.ArrowUp && keys.current.ArrowUp) ||
-        (forward < 0 && sprintKeys.current.ArrowDown && keys.current.ArrowDown) ||
-        (sideways < 0 && sprintKeys.current.ArrowLeft && keys.current.ArrowLeft) ||
-        (sideways > 0 && sprintKeys.current.ArrowRight && keys.current.ArrowRight);
-
-      const currentSpeed = isSprinting
-        ? MOVE_SPEED * RUN_MULTIPLIER
-        : MOVE_SPEED;
-
-      // Frame-rate independent movement.
-      const distance = currentSpeed * Math.min(delta, 0.05);
-
-      const nextX = player.position.x + movement.x * distance;
-      const nextZ = player.position.z + movement.z * distance;
-
-      if (
-        nextX >= -CITY_LIMIT &&
-        nextX <= CITY_LIMIT &&
-        !collidesWithBuilding(nextX, player.position.z) &&
-        !collidesWithCar(nextX, player.position.z, player)
-      ) {
-        player.position.x = nextX;
-      }
-
-      if (
-        nextZ >= -CITY_LIMIT &&
-        nextZ <= CITY_LIMIT &&
-        !collidesWithBuilding(player.position.x, nextZ) &&
-        !collidesWithCar(player.position.x, nextZ, player)
-      ) {
-        player.position.z = nextZ;
-      }
-
-      const targetRotation = Math.atan2(
-        movement.x,
-        movement.z
+      const direction = new THREE.Vector3(
+        -Math.sin(cameraAngle.current),
+        0,
+        -Math.cos(cameraAngle.current)
       );
 
-      player.rotation.y = THREE.MathUtils.lerp(
-        player.rotation.y,
-        targetRotation,
-        1 - Math.exp(-10 * delta)
+      const right = new THREE.Vector3(
+        Math.cos(cameraAngle.current),
+        0,
+        -Math.sin(cameraAngle.current)
       );
+
+      const movement = new THREE.Vector3()
+        .addScaledVector(direction, forward)
+        .addScaledVector(right, sideways);
+
+      if (movement.lengthSq() > 0) {
+        movement.normalize();
+
+        const isSprinting =
+          (forward > 0 && sprintKeys.current.ArrowUp && keys.current.ArrowUp) ||
+          (forward < 0 && sprintKeys.current.ArrowDown && keys.current.ArrowDown) ||
+          (sideways < 0 && sprintKeys.current.ArrowLeft && keys.current.ArrowLeft) ||
+          (sideways > 0 && sprintKeys.current.ArrowRight && keys.current.ArrowRight);
+
+        const currentSpeed = isSprinting
+          ? MOVE_SPEED * RUN_MULTIPLIER
+          : MOVE_SPEED;
+
+        const distance = currentSpeed * Math.min(delta, 0.05);
+
+        const nextX = player.position.x + movement.x * distance;
+        const nextZ = player.position.z + movement.z * distance;
+
+        if (
+          nextX >= -CITY_LIMIT &&
+          nextX <= CITY_LIMIT &&
+          !collidesWithBuilding(nextX, player.position.z) &&
+          !collidesWithCar(nextX, player.position.z, player)
+        ) {
+          player.position.x = nextX;
+        }
+
+        if (
+          nextZ >= -CITY_LIMIT &&
+          nextZ <= CITY_LIMIT &&
+          !collidesWithBuilding(player.position.x, nextZ) &&
+          !collidesWithCar(player.position.x, nextZ, player)
+        ) {
+          player.position.z = nextZ;
+        }
+
+        const targetRotation = Math.atan2(
+          movement.x,
+          movement.z
+        );
+
+        player.rotation.y = THREE.MathUtils.lerp(
+          player.rotation.y,
+          targetRotation,
+          1 - Math.exp(-10 * delta)
+        );
+      }
     }
 
     // Smooth third-person camera.

@@ -3,13 +3,31 @@ import { useEffect, useRef, useState } from 'react';
 import GameScene from './game/GameScene';
 import GameTimer from './game/GameTimer';
 import { createRipple } from './game/rippleEffects';
+
 const TOTAL_CIVILIANS = 12;
 const ROUND_DURATION = 240;
+
+const REQUIRED_KEYS = [
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+];
+
+const KEY_LABELS = {
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+};
 
 function App() {
   const [gameStarted, setGameStarted] = useState(false);
   const [showBriefing, setShowBriefing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const [controlsReady, setControlsReady] = useState(false);
+  const [pressedKeys, setPressedKeys] = useState([]);
 
   const [round, setRound] = useState(1);
   const [rescuedCivilians, setRescuedCivilians] = useState([]);
@@ -45,7 +63,6 @@ function App() {
 
     const startWelcomeMusic = () => {
       if (!welcomeAllowedRef.current) return;
-
       if (!welcomeMusic.paused) return;
 
       welcomeMusic.play().catch(() => {});
@@ -122,37 +139,70 @@ function App() {
     }
   };
 
-  // Start countdown only during active gameplay.
- useEffect(() => {
-  if (
-    !gameStarted ||
-    gameStatus !== 'playing' ||
-    settingsOpen
-  ) {
-    return;
-  }
+  // Listen for the four arrow keys during control awareness.
+  useEffect(() => {
+    if (!gameStarted || controlsReady) return;
 
-  const timer = setInterval(() => {
-    setSecondsRemaining((previous) => Math.max(0, previous - 1));
-  }, 1000);
+    const handleControlKey = (event) => {
+      if (!REQUIRED_KEYS.includes(event.code)) return;
 
-  return () => clearInterval(timer);
-}, [gameStarted, gameStatus, settingsOpen]);
+      event.preventDefault();
+
+      if (event.repeat) return;
+
+      setPressedKeys((previous) => {
+        if (previous.includes(event.code)) return previous;
+
+        const updatedKeys = [...previous, event.code];
+
+        if (updatedKeys.length === REQUIRED_KEYS.length) {
+          setControlsReady(true);
+        }
+
+        return updatedKeys;
+      });
+    };
+
+    window.addEventListener('keydown', handleControlKey, true);
+
+    return () => {
+      window.removeEventListener('keydown', handleControlKey, true);
+    };
+  }, [gameStarted, controlsReady]);
+
+  // Start countdown only after control awareness is complete.
+  useEffect(() => {
+    if (
+      !gameStarted ||
+      !controlsReady ||
+      gameStatus !== 'playing' ||
+      settingsOpen
+    ) {
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setSecondsRemaining((previous) => Math.max(0, previous - 1));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [gameStarted, controlsReady, gameStatus, settingsOpen]);
 
   // Detect game over.
   useEffect(() => {
     if (
       gameStarted &&
+      controlsReady &&
       secondsRemaining === 0 &&
       gameStatus === 'playing'
     ) {
       setGameStatus('gameOver');
     }
-  }, [gameStarted, secondsRemaining, gameStatus]);
+  }, [gameStarted, controlsReady, secondsRemaining, gameStatus]);
 
   // Rescue civilians.
   const handleHelp = (name) => {
-    if (gameStatus !== 'playing') return;
+    if (gameStatus !== 'playing' || !controlsReady) return;
     if (rescuedCivilians.includes(name)) return;
 
     const updatedRescues = [...rescuedCivilians, name];
@@ -172,7 +222,7 @@ function App() {
     setShowBriefing(true);
   };
 
-  // Start the actual game after briefing.
+  // Start the game and show control awareness.
   const continueToGame = () => {
     startGameMusic();
 
@@ -182,23 +232,24 @@ function App() {
     setSecondsRemaining(ROUND_DURATION);
     setGameStatus('playing');
 
+    setPressedKeys([]);
+    setControlsReady(false);
+
     setShowBriefing(false);
     setSettingsOpen(false);
     setGameStarted(true);
   };
 
-  
-const restartRound = () => {
-  setRescuedCivilians([]);
-  setRippleMessage('');
-  setSecondsRemaining(ROUND_DURATION);
-  setGameStatus('playing');
-  setSettingsOpen(false);
+  const restartRound = () => {
+    setRescuedCivilians([]);
+    setRippleMessage('');
+    setSecondsRemaining(ROUND_DURATION);
+    setGameStatus('playing');
+    setSettingsOpen(false);
 
-  // Reload the current round without increasing its number.
-  setRound((previous) => previous);
-};
-
+    setPressedKeys([]);
+    setControlsReady(false);
+  };
 
   // Restart entire game from round 1.
   const restartGame = () => {
@@ -208,6 +259,9 @@ const restartRound = () => {
     setSecondsRemaining(ROUND_DURATION);
     setGameStatus('playing');
     setSettingsOpen(false);
+
+    setPressedKeys([]);
+    setControlsReady(false);
   };
 
   // Exit to welcome screen.
@@ -222,6 +276,9 @@ const restartRound = () => {
     setRippleMessage('');
     setSecondsRemaining(ROUND_DURATION);
     setGameStatus('playing');
+
+    setPressedKeys([]);
+    setControlsReady(false);
   };
 
   return (
@@ -292,8 +349,139 @@ const restartRound = () => {
             key={round}
             onHelp={handleHelp}
             round={round}
-            canHelp={gameStatus === 'playing'}
+            canHelp={gameStatus === 'playing' && controlsReady}
+            controlsEnabled={controlsReady}
           />
+
+          {/* CONTROL AWARENESS OVERLAY */}
+          {!controlsReady && (
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              zIndex: 20,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: 'rgba(3, 9, 19, 0.82)',
+              backdropFilter: 'blur(8px)',
+              padding: '20px',
+            }}>
+              <div style={{
+                width: 'min(440px, 100%)',
+                padding: '32px 24px',
+                border: '1px solid rgba(130, 190, 255, 0.35)',
+                borderRadius: '18px',
+                background: '#091626',
+                color: '#f0f5ff',
+                textAlign: 'center',
+                boxShadow: '0 0 45px rgba(40, 130, 220, 0.16)',
+              }}>
+                <span style={{
+                  color: '#8bbce8',
+                  fontSize: '12px',
+                  letterSpacing: '3px',
+                  fontWeight: '700',
+                }}>
+                  MOVEMENT TRAINING
+                </span>
+
+                <h1 style={{
+                  fontSize: '28px',
+                  margin: '14px 0 10px',
+                }}>
+                  KNOW YOUR CONTROLS
+                </h1>
+
+                <p style={{
+                  color: '#b8c7d8',
+                  fontSize: '14px',
+                  lineHeight: 1.6,
+                  marginBottom: '25px',
+                }}>
+                  Press each arrow key once to activate your movement controls.
+                  Your mission begins automatically after all four keys are registered.
+                </p>
+
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(3, 65px)',
+                  gridTemplateRows: 'repeat(2, 65px)',
+                  gap: '9px',
+                  justifyContent: 'center',
+                  margin: '0 auto 25px',
+                }}>
+                  {[
+                    null,
+                    'ArrowUp',
+                    null,
+                    'ArrowLeft',
+                    'ArrowDown',
+                    'ArrowRight',
+                  ].map((key, index) => {
+                    const active = key && pressedKeys.includes(key);
+
+                    return (
+                      <div
+                        key={index}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          borderRadius: '10px',
+                          border: `1px solid ${
+                            active ? '#42d69a' : 'rgba(160, 190, 220, 0.3)'
+                          }`,
+                          background: active
+                            ? 'rgba(34, 150, 100, 0.3)'
+                            : 'rgba(35, 55, 78, 0.75)',
+                          color: active ? '#66f0b4' : '#eaf3ff',
+                          fontSize: '30px',
+                          fontWeight: '700',
+                          boxShadow: active
+                            ? '0 0 15px rgba(66, 214, 154, 0.2)'
+                            : 'none',
+                        }}
+                      >
+                        {key ? KEY_LABELS[key] : ''}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <p style={{
+                  color: '#8bbce8',
+                  fontSize: '13px',
+                  fontWeight: '600',
+                  letterSpacing: '1px',
+                }}>
+                  {pressedKeys.length} / 4 KEYS ACTIVATED
+                </p>
+
+                <div style={{
+                  height: '5px',
+                  borderRadius: '10px',
+                  background: 'rgba(255,255,255,0.12)',
+                  overflow: 'hidden',
+                  marginTop: '12px',
+                }}>
+                  <div style={{
+                    height: '100%',
+                    width: `${pressedKeys.length * 25}%`,
+                    background: '#42d69a',
+                    transition: 'width 0.25s ease',
+                  }} />
+                </div>
+
+                <p style={{
+                  color: '#8296ad',
+                  fontSize: '11px',
+                  marginTop: '20px',
+                }}>
+                  THE CITY IS WAITING FOR YOU.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* SETTINGS BUTTON */}
           <button
@@ -407,6 +595,8 @@ const restartRound = () => {
                 setRippleMessage('');
                 setSecondsRemaining(ROUND_DURATION);
                 setGameStatus('playing');
+                setPressedKeys([]);
+                setControlsReady(false);
               }}>
                 NEXT ROUND
               </button>
@@ -436,4 +626,3 @@ const restartRound = () => {
 }
 
 export default App;
-

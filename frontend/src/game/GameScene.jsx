@@ -25,7 +25,6 @@ const CIVILIAN_NAMES = [
 ];
 
 const ROUND_SPAWN_POSITIONS = {
-  
   1: [
     [0, 0, -8],
     [7, 0, 2],
@@ -35,8 +34,6 @@ const ROUND_SPAWN_POSITIONS = {
     [15, 0, 2],
     [-15, 0, 2],
     [0, 0, 17],
-
-    // Meera, Ishaan, Tara and Vikram
     [24, 0, 0],
     [-24, 0, 0],
     [0, 0, 24],
@@ -57,6 +54,7 @@ const ROUND_SPAWN_POSITIONS = {
     [0, 0, 64],
     [0, 0, -64],
   ],
+
   3: [
     [64, 0, 0],
     [-64, 0, 0],
@@ -71,6 +69,7 @@ const ROUND_SPAWN_POSITIONS = {
     [32, 0, -32],
     [-32, 0, 32],
   ],
+
   4: [
     [96, 0, 0],
     [-96, 0, 0],
@@ -85,6 +84,7 @@ const ROUND_SPAWN_POSITIONS = {
     [96, 0, 64],
     [-96, 0, 64],
   ],
+
   5: [
     [96, 0, 96],
     [-96, 0, -96],
@@ -101,7 +101,12 @@ const ROUND_SPAWN_POSITIONS = {
   ],
 };
 
-function GameWorld({ onHelp, round, canHelp }) {
+function GameWorld({
+  onHelp,
+  round,
+  canHelp,
+  controlsEnabled,
+}) {
   const playerRef = useRef(null);
   const [healingActive, setHealingActive] = useState(false);
 
@@ -130,7 +135,10 @@ function GameWorld({ onHelp, round, canHelp }) {
 
       <City />
 
-      <Player externalRef={playerRef} />
+      <Player
+        externalRef={playerRef}
+        controlsEnabled={controlsEnabled}
+      />
 
       <Traffic playerRef={playerRef} />
 
@@ -158,6 +166,7 @@ export default function GameScene({
   onHelp,
   round = 1,
   canHelp = true,
+  controlsEnabled = true,
 }) {
   return (
     <Canvas
@@ -173,6 +182,7 @@ export default function GameScene({
           onHelp={onHelp}
           round={round}
           canHelp={canHelp}
+          controlsEnabled={controlsEnabled}
         />
       </Suspense>
     </Canvas>
