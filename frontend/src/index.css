@@ -95,6 +95,7 @@ body {
   text-align: center;
   gap: 15px;
 }
+
 .game-screen {
   position: relative;
   width: 100%;
@@ -131,6 +132,7 @@ body {
   margin-top: 6px;
   font-size: 14px;
 }
+
 .game-clock {
   margin: 15px 0;
   padding: 12px 16px;
@@ -157,6 +159,7 @@ body {
   color: #f4d35e;
   font-size: 20px;
 }
+
 .rescue-counter {
   margin: 12px 0;
   padding: 12px 16px;
@@ -179,6 +182,7 @@ body {
   font-size: 26px;
   color: #f4d35e;
 }
+
 .ripple-message {
   max-width: 300px;
   margin-top: 15px;
@@ -200,6 +204,7 @@ body {
   font-size: 13px;
   line-height: 1.5;
 }
+
 .npc-dialogue {
   width: 240px;
   padding: 14px;
@@ -245,9 +250,6 @@ body {
   font-size: 11px;
   font-weight: bold;
 }
-
-
-/* Game result overlay */
 
 /* =================================
    FUTURISTIC MISSION RESULT SCREENS
@@ -385,4 +387,578 @@ body {
 
 .game-result.game-over button:hover {
   box-shadow: 0 0 30px rgba(255, 60, 60, 0.65);
+}
+
+/* =====================================
+   RESCUE BRIEFING DIALOG
+===================================== */
+
+.briefing-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+
+  background: rgba(2, 8, 15, 0.82);
+  backdrop-filter: blur(12px);
+}
+
+.briefing-dialog {
+  position: relative;
+  width: min(540px, 94vw);
+  padding: 42px 35px;
+  text-align: center;
+
+  background:
+    radial-gradient(
+      ellipse at top,
+      rgba(62, 130, 125, 0.22),
+      transparent 70%
+    ),
+    linear-gradient(
+      145deg,
+      #142c32,
+      #07141c
+    );
+
+  border: 1px solid rgba(168, 197, 184, 0.65);
+  border-radius: 18px;
+
+  box-shadow:
+    0 0 35px rgba(100, 210, 180, 0.12),
+    inset 0 0 35px rgba(100, 210, 180, 0.06);
+
+  animation: briefingAppear 0.4s ease-out;
+}
+
+@keyframes briefingAppear {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.briefing-eyebrow {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: #a8c5b8;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 5px;
+}
+
+.briefing-dialog h1 {
+  color: #f0f5ef;
+  font-size: clamp(25px, 5vw, 36px);
+  letter-spacing: 3px;
+  line-height: 1.3;
+  text-shadow: 0 0 20px rgba(168, 197, 184, 0.3);
+}
+
+.briefing-description {
+  max-width: 410px;
+  margin: 22px auto 30px;
+  color: #c5d5d0;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.briefing-objective {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 25px 0 32px;
+}
+
+.briefing-objective div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 17px 8px;
+
+  background: rgba(168, 197, 184, 0.07);
+  border: 1px solid rgba(168, 197, 184, 0.2);
+  border-radius: 10px;
+}
+
+.briefing-objective strong {
+  color: #f4d35e;
+  font-size: 25px;
+}
+
+.briefing-objective span {
+  color: #a8c5b8;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.briefing-continue {
+  width: 100%;
+  max-width: 280px;
+  padding: 16px 25px;
+
+  background: linear-gradient(135deg, #a8c5b8, #e0eadd);
+  border: none;
+  border-radius: 7px;
+
+  color: #101820;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 4px;
+
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.briefing-continue:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0 25px rgba(168, 197, 184, 0.4);
+}
+
+/* =====================================
+   SETTINGS ICON
+===================================== */
+
+.settings-button {
+  position: absolute;
+  top: 22px;
+  right: 25px;
+  z-index: 30;
+
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(8, 20, 28, 0.88);
+  border: 1px solid rgba(168, 197, 184, 0.55);
+  border-radius: 50%;
+
+  color: #e8f0e9;
+  font-size: 27px;
+
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.settings-button:hover {
+  transform: rotate(45deg);
+  background: #a8c5b8;
+  color: #101820;
+  box-shadow: 0 0 20px rgba(168, 197, 184, 0.4);
+}
+
+/* =====================================
+   POLISHED FUTURISTIC SETTINGS PANEL
+===================================== */
+
+.settings-menu {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  right: auto;
+  z-index: 2147483647;
+
+  width: min(480px, calc(100vw - 30px));
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+
+  transform: translate(-50%, -50%);
+  text-align: center;
+
+  background:
+    radial-gradient(
+      ellipse at top,
+      rgba(40, 130, 160, 0.18),
+      transparent 65%
+    ),
+    linear-gradient(145deg, #102b38, #06121d 80%);
+
+  border: 1px solid rgba(85, 223, 255, 0.8);
+  border-radius: 16px;
+
+  box-shadow:
+    0 0 0 100vmax rgba(0, 0, 0, 0.78),
+    0 0 30px rgba(0, 200, 255, 0.3),
+    inset 0 0 35px rgba(0, 160, 220, 0.08);
+
+  backdrop-filter: blur(20px);
+  animation: settingsAppear 0.25s ease-out;
+}
+
+@keyframes settingsAppear {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* Heading */
+.settings-header {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  margin-bottom: 25px;
+  padding-bottom: 20px;
+
+  border-bottom: 1px solid rgba(85, 223, 255, 0.3);
+}
+
+.settings-header h3 {
+  color: #a8eaff;
+  font-size: 20px;
+  letter-spacing: 6px;
+  text-align: center;
+  text-shadow: 0 0 15px rgba(85, 223, 255, 0.6);
+}
+
+.settings-header button {
+  position: absolute;
+  right: 0;
+  top: -5px;
+
+  width: 38px;
+  height: 38px;
+
+  background: rgba(85, 223, 255, 0.08);
+  border: 1px solid rgba(85, 223, 255, 0.4);
+  border-radius: 7px;
+
+  color: white;
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.settings-header button:hover {
+  background: rgba(255, 70, 70, 0.2);
+  border-color: #ff7070;
+}
+
+/* Centered action buttons */
+.settings-action {
+  display: block;
+  width: 100%;
+
+  margin: 13px 0;
+  padding: 16px 12px;
+
+  background: linear-gradient(
+    110deg,
+    rgba(25, 65, 80, 0.9),
+    rgba(8, 27, 40, 0.95)
+  );
+
+  border: 1px solid rgba(85, 223, 255, 0.3);
+  border-radius: 8px;
+
+  color: #e6f7ff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-align: center;
+
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.settings-action:hover {
+  background: rgba(30, 110, 140, 0.4);
+  border-color: #55dfff;
+  box-shadow: 0 0 15px rgba(85, 223, 255, 0.25);
+}
+
+/* Volume section */
+.volume-control {
+  margin-top: 20px;
+  padding: 20px 16px;
+
+  background: rgba(35, 75, 90, 0.22);
+  border: 1px solid rgba(100, 220, 255, 0.25);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.volume-heading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.volume-heading label {
+  color: #c5e6ef;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.volume-heading span {
+  color: #f4d35e;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.volume-control input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 0 auto;
+  accent-color: #55dfff;
+  cursor: pointer;
+}
+
+/* Mute button */
+.volume-control .settings-action {
+  margin-top: 20px;
+}
+
+/* Exit button */
+.settings-exit {
+  display: block;
+  width: 100%;
+
+  margin-top: 22px;
+  padding: 16px 10px;
+
+  background: rgba(150, 35, 50, 0.13);
+  border: 1px solid rgba(255, 95, 110, 0.55);
+  border-radius: 8px;
+
+  color: #ffabb5;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-align: center;
+
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.settings-exit:hover {
+  background: rgba(200, 45, 60, 0.3);
+  border-color: #ff707d;
+  color: white;
+}
+
+/* Gear button */
+.settings-button {
+  position: absolute;
+  top: 22px;
+  right: 25px;
+  z-index: 30;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .settings-menu {
+    padding: 23px 17px;
+  }
+
+  .settings-header h3 {
+    font-size: 17px;
+  }
+
+  .settings-action {
+    padding: 14px 8px;
+  }
+
+  .settings-exit {
+    font-size: 11px;
+  }
+}
+
+/* =====================================
+   FIX NPC LABELS OVER RESULT SCREENS
+===================================== */
+
+.game-result {
+  position: fixed !important;
+  inset: 0 !important;
+
+  /* Keep the result screen above all 3D labels */
+  z-index: 2147483647 !important;
+
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+/* Keep the holographic panel behind its text */
+.game-result::before {
+  z-index: 0;
+}
+
+/* Keep result content above the panel */
+.game-result h1,
+.game-result h2,
+.game-result p,
+.game-result button {
+  position: relative;
+  z-index: 2;
+}
+
+/* Prevent background game elements from appearing above results */
+.game-result {
+  background: rgba(2, 8, 15, 0.92) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* =====================================
+   THE UNSEEN 72 - CINEMATIC CITY EFFECT
+===================================== */
+
+.start-screen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(5, 8, 22, 0.25),
+      rgba(5, 8, 22, 0.5)
+    ),
+    url('https://images.unsplash.com/photo-1519608487953-e999c86e7455')
+    center / cover no-repeat;
+}
+
+/* Soft neon city glow */
+.start-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      ellipse at 15% 45%,
+      rgba(180, 35, 255, 0.18),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 85% 45%,
+      rgba(0, 170, 255, 0.2),
+      transparent 55%
+    );
+
+  animation: neonGlow 8s ease-in-out infinite alternate;
+}
+
+/* Slow cinematic light sweep */
+.start-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+
+  background: linear-gradient(
+    110deg,
+    transparent 25%,
+    rgba(100, 190, 255, 0.045) 45%,
+    rgba(180, 100, 255, 0.07) 50%,
+    transparent 70%
+  );
+
+  background-size: 250% 100%;
+  animation: cityLightSweep 12s ease-in-out infinite;
+}
+
+/* Keep welcome content above effects */
+.start-screen > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Title */
+.start-screen h1 {
+  color: #f0f5ff;
+
+  text-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.95),
+    0 0 25px rgba(100, 160, 255, 0.2);
+}
+
+/* Subtitle */
+.start-screen h3,
+.start-screen p {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.98);
+}
+
+/* Enter button */
+.start-screen button {
+  position: relative;
+  z-index: 3;
+
+  background: rgba(8, 20, 35, 0.72);
+
+  box-shadow: 0 0 18px rgba(80, 160, 255, 0.12);
+
+  transition: all 0.3s ease;
+}
+
+.start-screen button:hover {
+  background: #a8c5b8;
+  box-shadow: 0 0 25px rgba(100, 200, 255, 0.3);
+}
+
+/* Neon glow animation */
+@keyframes neonGlow {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* Slow moving light across the city */
+@keyframes cityLightSweep {
+  0% {
+    background-position: 150% 0;
+    opacity: 0;
+  }
+
+  35% {
+    opacity: 1;
+  }
+
+  70% {
+    opacity: 0.7;
+  }
+
+  100% {
+    background-position: -150% 0;
+    opacity: 0;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .start-screen::before,
+  .start-screen::after {
+    animation: none;
+  }
 }

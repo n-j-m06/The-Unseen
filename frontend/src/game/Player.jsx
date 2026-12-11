@@ -6,6 +6,8 @@ import * as THREE from 'three';
 const CITY_LIMIT = 110;
 const PLAYER_RADIUS = 0.65;
 const MOVE_SPEED = 7;
+const RUN_MULTIPLIER = 1.7;
+const DOUBLE_TAP_WINDOW = 300;
 
 const BUILDINGS = [];
 
@@ -78,6 +80,9 @@ function Player({ externalRef }) {
   const playerRef = externalRef || internalRef;
 
   const keys = useRef({});
+  const sprintKeys = useRef({});
+  const lastTapTimes = useRef({});
+
   const cameraAngle = useRef(0);
   const cameraPitch = useRef(0.35);
   const cameraDistance = useRef(9);
@@ -99,18 +104,45 @@ function Player({ externalRef }) {
       'ArrowRight',
     ];
 
+    const arrowKeys = [
+      'ArrowUp',
+      'ArrowDown',
+      'ArrowLeft',
+      'ArrowRight',
+    ];
+
     const handleKeyDown = (event) => {
       if (!movementKeys.includes(event.code)) return;
 
-      keys.current[event.code] = true;
       event.preventDefault();
+
+      // Ignore automatic key repeats.
+      if (event.repeat) return;
+
+      const now = performance.now();
+
+      // Detect a double tap on arrow keys.
+      if (arrowKeys.includes(event.code)) {
+        const previousTap = lastTapTimes.current[event.code];
+
+        if (
+          previousTap !== undefined &&
+          now - previousTap <= DOUBLE_TAP_WINDOW
+        ) {
+          sprintKeys.current[event.code] = true;
+        }
+
+        lastTapTimes.current[event.code] = now;
+      }
+
+      keys.current[event.code] = true;
     };
 
     const handleKeyUp = (event) => {
       if (!movementKeys.includes(event.code)) return;
 
       keys.current[event.code] = false;
-      event.preventDefault();
+      sprintKeys.current[event.code] = false;
     };
 
     const handleMouseMove = (event) => {
@@ -141,9 +173,10 @@ function Player({ externalRef }) {
 
     const clearKeys = () => {
       keys.current = {};
+      sprintKeys.current = {};
+      lastTapTimes.current = {};
     };
 
-    // Capture keyboard input immediately.
     window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('keyup', handleKeyUp, true);
     window.addEventListener('blur', clearKeys);
@@ -200,8 +233,19 @@ function Player({ externalRef }) {
     if (movement.lengthSq() > 0) {
       movement.normalize();
 
+      // Sprint only while a double-tapped arrow key is held.
+      const isSprinting =
+        (forward > 0 && sprintKeys.current.ArrowUp && keys.current.ArrowUp) ||
+        (forward < 0 && sprintKeys.current.ArrowDown && keys.current.ArrowDown) ||
+        (sideways < 0 && sprintKeys.current.ArrowLeft && keys.current.ArrowLeft) ||
+        (sideways > 0 && sprintKeys.current.ArrowRight && keys.current.ArrowRight);
+
+      const currentSpeed = isSprinting
+        ? MOVE_SPEED * RUN_MULTIPLIER
+        : MOVE_SPEED;
+
       // Frame-rate independent movement.
-      const distance = MOVE_SPEED * Math.min(delta, 0.05);
+      const distance = currentSpeed * Math.min(delta, 0.05);
 
       const nextX = player.position.x + movement.x * distance;
       const nextZ = player.position.z + movement.z * distance;
