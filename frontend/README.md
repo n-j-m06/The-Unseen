@@ -1,6 +1,6 @@
 # 🎮 The Unseen  – Frontend
 
-The frontend application for **The Unseen 72**, a 3D city-based rescue game built using React, Vite, Three.js, and React Three Fiber.
+The frontend application for **The Unseen **, a 3D city-based rescue game built using React, Vite, Three.js, and React Three Fiber.
 
 This application handles the game interface, 3D environment, player controls, rescue gameplay, timers, and audio experience.
 

@@ -4,7 +4,7 @@
 
 **The world doesn't need to know who saved it.**
 
-The Unseen 72 is a 3D city-based rescue game where players take on the role of an unseen hero. Your mission is to navigate a city in crisis, locate civilians, and rescue them before time runs out.
+The Unseen  is a 3D city-based rescue game where players take on the role of an unseen hero. Your mission is to navigate a city in crisis, locate civilians, and rescue them before time runs out.
 
 You don't need recognition to be a hero. You just need to make a difference.
 
@@ -65,7 +65,7 @@ Every second matters. Every rescue counts.
 ## 📁 Project Structure
 
 ```text
-The Unseen 72/
+The Unseen /
 │
 ├── frontend/
 │   ├── public/
@@ -107,7 +107,7 @@ git clone <YOUR_REPOSITORY_URL>
 ### 2. Navigate to the Project
 
 ```bash
-cd "The Unseen 72"
+cd "The Unseen "
 ```
 
 ### 3. Set Up the Frontend
@@ -133,7 +133,7 @@ A hero doesn't always wear a cape.
 
 Sometimes, the greatest heroes are the ones nobody sees.
 
-**THE UNSEEN 72** is built around the idea that doing something meaningful matters more than being recognized for it.
+**THE UNSEEN ** is built around the idea that doing something meaningful matters more than being recognized for it.
 
 ---
 
@@ -144,6 +144,6 @@ Developed as a hackathon project.
 ---
 
 <p align="center">
-  <b>THE UNSEEN 72</b><br/>
+  <b>THE UNSEEN </b><br/>
   <i>Be the hero. Stay unseen.</i>
 </p>
