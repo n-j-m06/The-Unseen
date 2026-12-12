@@ -1,4 +1,7 @@
 
+import { useLayoutEffect, useRef } from 'react';
+import * as THREE from 'three';
+
 const ROAD_SPACING = 32;
 const ROAD_WIDTH = 10;
 const CITY_SIZE = 240;
@@ -11,95 +14,197 @@ const buildingColors = [
   '#626477',
 ];
 
+const roads = Array.from(
+  { length: 7 },
+  (_, i) => (i - 3) * ROAD_SPACING
+);
+
 // ------------------------------------
-// Individual city building
+// Generate building data once
 // ------------------------------------
 
-function Building({
-  position,
-  height,
+const buildingData = [];
+
+for (let x = -3; x < 3; x++) {
+  for (let z = -3; z < 3; z++) {
+    const blockX = (x + 0.5) * ROAD_SPACING;
+    const blockZ = (z + 0.5) * ROAD_SPACING;
+
+    const placements = [
+      [-5.5, -5.5],
+      [5.5, -5.5],
+      [-5.5, 5.5],
+      [5.5, 5.5],
+    ];
+
+    placements.forEach(([offsetX, offsetZ], i) => {
+      const height =
+        7 + ((x * 3 + z * 2 + i + 30) % 4) * 3;
+
+      buildingData.push({
+        position: [blockX + offsetX, 0, blockZ + offsetZ],
+        height,
+        color:
+          buildingColors[
+            Math.abs(x + z + i) % buildingColors.length
+          ],
+      });
+    });
+  }
+}
+
+const bodyInstances = buildingColors.map((color) => ({
   color,
-  width = 8,
-  depth = 8,
+  items: buildingData
+    .filter((building) => building.color === color)
+    .map((building) => ({
+      position: [
+        building.position[0],
+        building.height / 2,
+        building.position[2],
+      ],
+      scale: [8, building.height, 8],
+    })),
+}));
+
+const roofInstances = buildingData.map((building) => ({
+  position: [
+    building.position[0],
+    building.height + 0.08,
+    building.position[2],
+  ],
+  scale: [8.3, 0.16, 8.3],
+}));
+
+const windowInstances = [];
+
+buildingData.forEach((building) => {
+  const floors = Math.max(1, Math.floor(building.height / 3));
+
+  for (let i = 0; i < floors; i++) {
+    for (const x of [-2, 2]) {
+      windowInstances.push({
+        position: [
+          building.position[0] + x,
+          2 + i * 3,
+          building.position[2] + 4.01,
+        ],
+        scale: [1.3, 1.3, 0.08],
+      });
+    }
+  }
+});
+
+// ------------------------------------
+// Reusable instanced box renderer
+// ------------------------------------
+
+function InstancedBoxes({
+  items,
+  color,
+  emissive,
+  emissiveIntensity = 0,
+  roughness = 0.85,
 }) {
+  const meshRef = useRef();
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+
+    const dummy = new THREE.Object3D();
+
+    items.forEach((item, index) => {
+      dummy.position.set(...item.position);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(...item.scale);
+      dummy.updateMatrix();
+
+      mesh.setMatrixAt(index, dummy.matrix);
+    });
+
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, [items]);
+
+  if (items.length === 0) return null;
+
   return (
-    <group position={position}>
-      <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial color={color} roughness={0.85} />
-      </mesh>
-
-      {/* Roof */}
-      <mesh position={[0, height + 0.08, 0]}>
-        <boxGeometry args={[width + 0.3, 0.16, depth + 0.3]} />
-        <meshStandardMaterial color="#343b42" />
-      </mesh>
-
-      {/* Windows */}
-      {Array.from(
-        { length: Math.max(1, Math.floor(height / 3)) },
-        (_, i) => (
-          <group key={i}>
-            {[-2, 2].map((x) => (
-              <mesh
-                key={x}
-                position={[x, 2 + i * 3, depth / 2 + 0.01]}
-              >
-                <boxGeometry args={[1.3, 1.3, 0.08]} />
-                <meshStandardMaterial
-                  color="#f4d99b"
-                  emissive="#d49b43"
-                  emissiveIntensity={0.18}
-                />
-              </mesh>
-            ))}
-          </group>
-        )
-      )}
-    </group>
+    <instancedMesh
+      ref={meshRef}
+      args={[null, null, items.length]}
+      castShadow={false}
+      receiveShadow={false}
+    >
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial
+        color={color}
+        emissive={emissive || '#000000'}
+        emissiveIntensity={emissiveIntensity}
+        roughness={roughness}
+      />
+    </instancedMesh>
   );
 }
 
 // ------------------------------------
-// Road markings
+// Instanced road markings
 // ------------------------------------
 
+const markingInstances = [];
+
+roads.forEach((x) => {
+  for (let i = 0; i < 18; i++) {
+    markingInstances.push({
+      position: [x, 0.035, -96 + i * 11],
+      size: [0.18, 4],
+    });
+  }
+});
+
+roads.forEach((z) => {
+  for (let i = 0; i < 18; i++) {
+    markingInstances.push({
+      position: [-96 + i * 11, 0.035, z],
+      size: [4, 0.18],
+    });
+  }
+});
+
 function RoadMarkings() {
-  const roads = Array.from(
-    { length: 7 },
-    (_, i) => (i - 3) * ROAD_SPACING
-  );
+  const meshRef = useRef();
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+
+    const dummy = new THREE.Object3D();
+
+    markingInstances.forEach((item, index) => {
+      dummy.position.set(...item.position);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(item.size[0], item.size[1], 1);
+      dummy.updateMatrix();
+
+      mesh.setMatrixAt(index, dummy.matrix);
+    });
+
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingSphere();
+  }, []);
 
   return (
-    <>
-      {/* North-south road markings */}
-      {roads.map((x) =>
-        Array.from({ length: 18 }, (_, i) => (
-          <mesh
-            key={`v-${x}-${i}`}
-            position={[x, 0.035, -96 + i * 11]}
-            rotation={[-Math.PI / 2, 0, 0]}
-          >
-            <planeGeometry args={[0.18, 4]} />
-            <meshStandardMaterial color="#e8dfc1" />
-          </mesh>
-        ))
-      )}
-
-      {/* East-west road markings */}
-      {roads.map((z) =>
-        Array.from({ length: 18 }, (_, i) => (
-          <mesh
-            key={`h-${z}-${i}`}
-            position={[-96 + i * 11, 0.035, z]}
-            rotation={[-Math.PI / 2, 0, 0]}
-          >
-            <planeGeometry args={[4, 0.18]} />
-            <meshStandardMaterial color="#e8dfc1" />
-          </mesh>
-        ))
-      )}
-    </>
+    <instancedMesh
+      ref={meshRef}
+      args={[null, null, markingInstances.length]}
+      frustumCulled={false}
+    >
+      <planeGeometry args={[1, 1]} />
+      <meshStandardMaterial
+        color="#e8dfc1"
+        side={THREE.DoubleSide}
+      />
+    </instancedMesh>
   );
 }
 
@@ -108,11 +213,6 @@ function RoadMarkings() {
 // ------------------------------------
 
 function Sidewalks() {
-  const roads = Array.from(
-    { length: 7 },
-    (_, i) => (i - 3) * ROAD_SPACING
-  );
-
   return (
     <>
       {roads.map((x) =>
@@ -123,7 +223,10 @@ function Sidewalks() {
             rotation={[-Math.PI / 2, 0, 0]}
           >
             <planeGeometry args={[1.8, CITY_SIZE]} />
-            <meshStandardMaterial color="#92938c" roughness={1} />
+            <meshStandardMaterial
+              color="#92938c"
+              roughness={1}
+            />
           </mesh>
         ))
       )}
@@ -136,7 +239,10 @@ function Sidewalks() {
             rotation={[-Math.PI / 2, 0, 0]}
           >
             <planeGeometry args={[CITY_SIZE, 1.8]} />
-            <meshStandardMaterial color="#92938c" roughness={1} />
+            <meshStandardMaterial
+              color="#92938c"
+              roughness={1}
+            />
           </mesh>
         ))
       )}
@@ -145,48 +251,34 @@ function Sidewalks() {
 }
 
 // ------------------------------------
-// Buildings inside the city
+// City buildings
 // ------------------------------------
 
 function CityBuildings() {
-  const buildings = [];
+  return (
+    <>
+      {bodyInstances.map((group) => (
+        <InstancedBoxes
+          key={group.color}
+          items={group.items}
+          color={group.color}
+        />
+      ))}
 
-  for (let x = -3; x < 3; x++) {
-    for (let z = -3; z < 3; z++) {
-      const blockX = (x + 0.5) * ROAD_SPACING;
-      const blockZ = (z + 0.5) * ROAD_SPACING;
+      <InstancedBoxes
+        items={roofInstances}
+        color="#343b42"
+      />
 
-      const placements = [
-        [-5.5, -5.5],
-        [5.5, -5.5],
-        [-5.5, 5.5],
-        [5.5, 5.5],
-      ];
-
-      placements.forEach(([offsetX, offsetZ], i) => {
-        const height =
-          7 + ((x * 3 + z * 2 + i + 30) % 4) * 3;
-
-        buildings.push({
-          key: `${x}-${z}-${i}`,
-          position: [
-            blockX + offsetX,
-            0,
-            blockZ + offsetZ,
-          ],
-          height,
-          color:
-            buildingColors[
-              Math.abs(x + z + i) % buildingColors.length
-            ],
-        });
-      });
-    }
-  }
-
-  return buildings.map(({ key, ...buildingProps }) => (
-    <Building key={key} {...buildingProps} />
-  ));
+      <InstancedBoxes
+        items={windowInstances}
+        color="#f4d99b"
+        emissive="#d49b43"
+        emissiveIntensity={0.18}
+        roughness={0.7}
+      />
+    </>
+  );
 }
 
 // ------------------------------------
@@ -224,13 +316,10 @@ function BoundaryBuildings() {
 
   return (
     <group>
-      {/* Four continuous perimeter walls */}
       {walls.map((wall) => (
         <mesh
           key={wall.key}
           position={wall.position}
-          castShadow
-          receiveShadow
         >
           <boxGeometry args={wall.size} />
           <meshStandardMaterial
@@ -240,7 +329,6 @@ function BoundaryBuildings() {
         </mesh>
       ))}
 
-      {/* Rooftop ledges */}
       {walls.map((wall) => (
         <mesh
           key={`${wall.key}-roof`}
@@ -261,14 +349,13 @@ function BoundaryBuildings() {
         </mesh>
       ))}
 
-      {/* Four large corner buildings */}
       {[-108, 108].flatMap((x) =>
         [-108, 108].map((z) => (
           <group
             key={`corner-${x}-${z}`}
             position={[x, 0, z]}
           >
-            <mesh position={[0, 11, 0]} castShadow>
+            <mesh position={[0, 11, 0]}>
               <boxGeometry args={[12, 22, 12]} />
               <meshStandardMaterial color="#303c46" />
             </mesh>
@@ -298,18 +385,12 @@ function BoundaryBuildings() {
 // ------------------------------------
 
 export default function City() {
-  const roads = Array.from(
-    { length: 7 },
-    (_, i) => (i - 3) * ROAD_SPACING
-  );
-
   return (
     <>
       {/* Ground */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.12, 0]}
-        receiveShadow
       >
         <planeGeometry args={[CITY_SIZE, CITY_SIZE]} />
         <meshStandardMaterial color="#344b3e" />
@@ -321,7 +402,6 @@ export default function City() {
           key={`road-v-${i}`}
           rotation={[-Math.PI / 2, 0, 0]}
           position={[x, 0, 0]}
-          receiveShadow
         >
           <planeGeometry args={[ROAD_WIDTH, CITY_SIZE]} />
           <meshStandardMaterial
@@ -337,7 +417,6 @@ export default function City() {
           key={`road-h-${i}`}
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, 0.005, z]}
-          receiveShadow
         >
           <planeGeometry args={[CITY_SIZE, ROAD_WIDTH]} />
           <meshStandardMaterial

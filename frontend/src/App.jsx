@@ -5,7 +5,9 @@ import GameTimer from './game/GameTimer';
 import { createRipple } from './game/rippleEffects';
 
 const TOTAL_CIVILIANS = 12;
-const ROUND_DURATION = 240;
+
+const getRoundDuration = (roundNumber) =>
+  roundNumber === 1 ? 120 : 150;
 
 const REQUIRED_KEYS = [
   'ArrowUp',
@@ -30,10 +32,25 @@ function App() {
   const [pressedKeys, setPressedKeys] = useState([]);
 
   const [round, setRound] = useState(1);
+  const [sceneVersion, setSceneVersion] = useState(0);
+
   const [rescuedCivilians, setRescuedCivilians] = useState([]);
   const [rippleMessage, setRippleMessage] = useState('');
-  const [secondsRemaining, setSecondsRemaining] = useState(ROUND_DURATION);
+
+  const [secondsRemaining, setSecondsRemaining] = useState(
+    getRoundDuration(1)
+  );
+
   const [gameStatus, setGameStatus] = useState('playing');
+
+  // CUMULATIVE AND CURRENT ROUND SCORE
+  const [score, setScore] = useState(0);
+  const [roundCashScore, setRoundCashScore] = useState(0);
+  const [isNewBest, setIsNewBest] = useState(false);
+
+  // BEST SCORE IS ONLY STORED IN THIS SESSION.
+  // Refreshing or closing the tab resets it to zero.
+  const [bestScore, setBestScore] = useState(0);
 
   const [musicMuted, setMusicMuted] = useState(false);
   const [musicVolume, setMusicVolume] = useState(35);
@@ -42,7 +59,24 @@ function App() {
   const gameplayMusicRef = useRef(null);
   const welcomeAllowedRef = useRef(true);
 
-  // Initialize background music.
+  // COLLECT CASH BUNDLES
+  const handleCashCollect = (points) => {
+    if (gameStatus !== 'playing' || !controlsReady) return;
+
+    // Each bundle calls this with exactly 5 points.
+    setScore((previous) => previous + 5);
+    setRoundCashScore((previous) => previous + 5);
+  };
+
+  // ROUND STAR THRESHOLDS
+  const getRoundStars = (points = roundCashScore) => {
+    if (points >= 105) return 3;
+    if (points >= 70) return 2;
+    if (points >= 35) return 1;
+    return 0;
+  };
+
+  // INITIALIZE BACKGROUND MUSIC
   useEffect(() => {
     const welcomeMusic = new Audio('/audio/welcome.mp3');
     const gameplayMusic = new Audio('/audio/gameplay.mp3');
@@ -83,7 +117,7 @@ function App() {
     };
   }, []);
 
-  // Update music volume.
+  // UPDATE MUSIC VOLUME
   useEffect(() => {
     if (welcomeMusicRef.current) {
       welcomeMusicRef.current.volume = musicVolume / 100;
@@ -96,7 +130,7 @@ function App() {
     }
   }, [musicVolume, musicMuted]);
 
-  // Start gameplay soundtrack.
+  // START GAMEPLAY SOUNDTRACK
   const startGameMusic = () => {
     welcomeAllowedRef.current = false;
 
@@ -120,7 +154,7 @@ function App() {
     }
   };
 
-  // Return to welcome soundtrack.
+  // RETURN TO WELCOME SOUNDTRACK
   const returnToWelcomeMusic = () => {
     welcomeAllowedRef.current = true;
 
@@ -139,7 +173,7 @@ function App() {
     }
   };
 
-  // Listen for the four arrow keys during control awareness.
+  // FOUR-KEY CONTROL AWARENESS
   useEffect(() => {
     if (!gameStarted || controlsReady) return;
 
@@ -170,7 +204,7 @@ function App() {
     };
   }, [gameStarted, controlsReady]);
 
-  // Start countdown only after control awareness is complete.
+  // GAME COUNTDOWN
   useEffect(() => {
     if (
       !gameStarted ||
@@ -188,7 +222,7 @@ function App() {
     return () => clearInterval(timer);
   }, [gameStarted, controlsReady, gameStatus, settingsOpen]);
 
-  // Detect game over.
+  // TIME UP: UPDATE SESSION BEST SCORE
   useEffect(() => {
     if (
       gameStarted &&
@@ -196,11 +230,26 @@ function App() {
       secondsRemaining === 0 &&
       gameStatus === 'playing'
     ) {
+      const achievedNewBest = score > bestScore;
+
+      setIsNewBest(achievedNewBest);
+
+      if (achievedNewBest) {
+        setBestScore(score);
+      }
+
       setGameStatus('gameOver');
     }
-  }, [gameStarted, controlsReady, secondsRemaining, gameStatus]);
+  }, [
+    gameStarted,
+    controlsReady,
+    secondsRemaining,
+    gameStatus,
+    score,
+    bestScore,
+  ]);
 
-  // Rescue civilians.
+  // RESCUE CIVILIANS
   const handleHelp = (name) => {
     if (gameStatus !== 'playing' || !controlsReady) return;
     if (rescuedCivilians.includes(name)) return;
@@ -217,20 +266,26 @@ function App() {
     }
   };
 
-  // Open the rescue briefing.
+  // OPEN RESCUE BRIEFING
   const openBriefing = () => {
     setShowBriefing(true);
   };
 
-  // Start the game and show control awareness.
+  // START GAME
   const continueToGame = () => {
     startGameMusic();
+
+    setSceneVersion((previous) => previous + 1);
 
     setRound(1);
     setRescuedCivilians([]);
     setRippleMessage('');
-    setSecondsRemaining(ROUND_DURATION);
+    setSecondsRemaining(getRoundDuration(1));
     setGameStatus('playing');
+
+    setScore(0);
+    setRoundCashScore(0);
+    setIsNewBest(false);
 
     setPressedKeys([]);
     setControlsReady(false);
@@ -240,42 +295,70 @@ function App() {
     setGameStarted(true);
   };
 
+  // RESTART CURRENT ROUND
   const restartRound = () => {
+    // Remove only the points collected in this round.
+    setScore((previous) =>
+      Math.max(0, previous - roundCashScore)
+    );
+
+    setRoundCashScore(0);
+
+    // Respawn all cash bundles.
+    setSceneVersion((previous) => previous + 1);
+
     setRescuedCivilians([]);
     setRippleMessage('');
-    setSecondsRemaining(ROUND_DURATION);
+    setSecondsRemaining(getRoundDuration(round));
     setGameStatus('playing');
     setSettingsOpen(false);
+    setIsNewBest(false);
 
     setPressedKeys([]);
     setControlsReady(false);
   };
 
-  // Restart entire game from round 1.
+  // RESTART ENTIRE GAME
   const restartGame = () => {
+    setScore(0);
+    setRoundCashScore(0);
+
+    // Respawn all cash bundles.
+    setSceneVersion((previous) => previous + 1);
+
     setRound(1);
     setRescuedCivilians([]);
     setRippleMessage('');
-    setSecondsRemaining(ROUND_DURATION);
+    setSecondsRemaining(getRoundDuration(1));
     setGameStatus('playing');
     setSettingsOpen(false);
+    setIsNewBest(false);
 
     setPressedKeys([]);
     setControlsReady(false);
+
+    // Best score is preserved during this browser session.
   };
 
-  // Exit to welcome screen.
+  // EXIT TO WELCOME SCREEN
   const exitToWelcome = () => {
     returnToWelcomeMusic();
+
+    setSceneVersion((previous) => previous + 1);
 
     setGameStarted(false);
     setShowBriefing(false);
     setSettingsOpen(false);
+
     setRound(1);
     setRescuedCivilians([]);
     setRippleMessage('');
-    setSecondsRemaining(ROUND_DURATION);
+    setSecondsRemaining(getRoundDuration(1));
     setGameStatus('playing');
+
+    setScore(0);
+    setRoundCashScore(0);
+    setIsNewBest(false);
 
     setPressedKeys([]);
     setControlsReady(false);
@@ -321,7 +404,7 @@ function App() {
               </div>
 
               <div>
-                <strong>04:00</strong>
+                <strong>02:00</strong>
                 <span>TIME LIMIT</span>
               </div>
 
@@ -346,8 +429,9 @@ function App() {
         <div className="game-screen">
 
           <GameScene
-            key={round}
+            key={`${round}-${sceneVersion}`}
             onHelp={handleHelp}
+            onCashCollect={handleCashCollect}
             round={round}
             canHelp={gameStatus === 'playing' && controlsReady}
             controlsEnabled={controlsReady}
@@ -483,15 +567,54 @@ function App() {
             </div>
           )}
 
-          {/* SETTINGS BUTTON */}
-          <button
-            className="settings-button"
-            onClick={() => setSettingsOpen((previous) => !previous)}
-            aria-label="Open settings"
-            title="Settings"
+          {/* TOP-RIGHT CASH SCORE AND SETTINGS */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '16px',
+              right: '20px',
+              zIndex: 30,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+            }}
           >
-            ⚙
-          </button>
+            <div
+              className="score-counter"
+              style={{
+                position: 'static',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 14px',
+                borderRadius: '12px',
+                color: '#f4f7fb',
+                background: 'rgba(5, 13, 24, 0.82)',
+                border: '1px solid rgba(160, 190, 220, 0.24)',
+                backdropFilter: 'blur(8px)',
+                whiteSpace: 'nowrap',
+                fontSize: '13px',
+              }}
+            >
+              <span style={{ letterSpacing: '0.5px' }}>
+                CASH COLLECTED
+              </span>
+
+              <strong style={{ color: '#8ff0b4' }}>
+                {roundCashScore} PTS
+              </strong>
+            </div>
+
+            <button
+              className="settings-button"
+              style={{ position: 'static' }}
+              onClick={() => setSettingsOpen((previous) => !previous)}
+              aria-label="Open settings"
+              title="Settings"
+            >
+              ⚙
+            </button>
+          </div>
 
           {/* SETTINGS MENU */}
           {settingsOpen && (
@@ -584,17 +707,83 @@ function App() {
           {/* ROUND COMPLETE */}
           {gameStatus === 'roundComplete' && (
             <div className="game-result">
-              <h1>ROUND {round} COMPLETE!</h1>
+              <h1 style={{
+                fontSize: 'clamp(24px, 4vw, 38px)',
+                letterSpacing: '3px',
+                lineHeight: 1.2,
+                margin: '0 0 8px',
+              }}>
+                ROUND {round} COMPLETE!
+              </h1>
+
               <h2>ALL 12 CIVILIANS RESCUED</h2>
 
               <p>You saved everyone before time ran out.</p>
 
+              <div
+                className="round-stars"
+                style={{
+                  position: 'relative',
+                  zIndex: 2,
+                  isolation: 'isolate',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '100%',
+                  margin: '10px 0',
+                  visibility: 'visible',
+                  opacity: 1,
+                }}
+              >
+                <h2 style={{
+                  margin: '12px 0',
+                  color: '#a8eaff',
+                  fontSize: 'clamp(16px, 3vw, 25px)',
+                  letterSpacing: '3px',
+                }}>
+                  YOUR ROUND RATING
+                </h2>
+
+                <div
+                  aria-label={`${getRoundStars()} out of 3 stars`}
+                  style={{
+                    position: 'relative',
+                    zIndex: 3,
+                    display: 'block',
+                    minHeight: '54px',
+                    fontSize: '42px',
+                    lineHeight: 1.2,
+                    color: '#ffd700',
+                    letterSpacing: '8px',
+                    textShadow: '0 0 16px rgba(255, 215, 0, 0.75)',
+                    visibility: 'visible',
+                    opacity: 1,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {'★'.repeat(getRoundStars())}
+                  {'☆'.repeat(3 - getRoundStars())}
+                </div>
+
+                <p>Cash collected this round: {roundCashScore} points</p>
+                <p>Total score: {score} points</p>
+              </div>
+
               <button onClick={() => {
-                setRound((previous) => previous + 1);
+                const nextRound = round + 1;
+
+                setSceneVersion((previous) => previous + 1);
+
+                setRound(nextRound);
                 setRescuedCivilians([]);
                 setRippleMessage('');
-                setSecondsRemaining(ROUND_DURATION);
+                setSecondsRemaining(getRoundDuration(nextRound));
                 setGameStatus('playing');
+
+                // Reset round score while preserving cumulative score.
+                setRoundCashScore(0);
+
                 setPressedKeys([]);
                 setControlsReady(false);
               }}>
@@ -612,6 +801,113 @@ function App() {
               <p>
                 You helped {rescuedCivilians.length} out of 12 civilians.
               </p>
+
+              {/* FINAL SCORE AND SESSION BEST SCORE */}
+              <div
+                style={{
+                  position: 'relative',
+                  zIndex: 2,
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                  gap: '12px',
+                  width: 'min(420px, 100%)',
+                  boxSizing: 'border-box',
+                  margin: '22px auto',
+                  visibility: 'visible',
+                  opacity: 1,
+                }}
+              >
+                <div style={{
+                  padding: '18px 12px',
+                  borderRadius: '14px',
+                  background: '#142b40',
+                  border: '1px solid rgba(150, 190, 225, 0.4)',
+                  color: '#ffffff',
+                  textAlign: 'center',
+                }}>
+                  <div style={{
+                    fontSize: '11px',
+                    letterSpacing: '1.5px',
+                    color: '#c4d8eb',
+                    fontWeight: '700',
+                  }}>
+                    FINAL SCORE
+                  </div>
+
+                  <div style={{
+                    fontSize: '30px',
+                    fontWeight: '800',
+                    color: '#ffffff',
+                    marginTop: '6px',
+                    lineHeight: 1.3,
+                  }}>
+                    {score}
+                  </div>
+
+                  <div style={{
+                    fontSize: '10px',
+                    color: '#c4d8eb',
+                    letterSpacing: '1px',
+                  }}>
+                    POINTS
+                  </div>
+                </div>
+
+                <div style={{
+                  padding: '18px 12px',
+                  borderRadius: '14px',
+                  background: '#303b24',
+                  border: '1px solid rgba(220, 195, 105, 0.5)',
+                  color: '#ffffff',
+                  textAlign: 'center',
+                }}>
+                  <div style={{
+                    fontSize: '11px',
+                    letterSpacing: '1.5px',
+                    color: '#f0e5b5',
+                    fontWeight: '700',
+                  }}>
+                    BEST SCORE
+                  </div>
+
+                  <div style={{
+                    fontSize: '30px',
+                    fontWeight: '800',
+                    color: '#ffdf7a',
+                    marginTop: '6px',
+                    lineHeight: 1.3,
+                  }}>
+                    {bestScore}
+                  </div>
+
+                  <div style={{
+                    fontSize: '10px',
+                    color: '#f0e5b5',
+                    letterSpacing: '1px',
+                  }}>
+                    POINTS
+                  </div>
+                </div>
+              </div>
+
+              {isNewBest && (
+                <div style={{
+                  position: 'relative',
+                  zIndex: 2,
+                  display: 'inline-block',
+                  margin: '0 auto 18px',
+                  padding: '8px 16px',
+                  borderRadius: '999px',
+                  color: '#ffe58a',
+                  background: 'rgba(184, 139, 35, 0.25)',
+                  border: '1px solid rgba(255, 215, 110, 0.5)',
+                  fontSize: '12px',
+                  fontWeight: '800',
+                  letterSpacing: '1.2px',
+                }}>
+                  🏆 NEW PERSONAL BEST!
+                </div>
+              )}
 
               <button onClick={restartGame}>
                 TRY AGAIN

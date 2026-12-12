@@ -8,6 +8,7 @@ import Player from './Player';
 import City from './City';
 import NPC from './NPC';
 import HealingTouch from './HealingTouch';
+import Coins from './Coin';
 
 const CIVILIAN_NAMES = [
   'Maya',
@@ -103,6 +104,7 @@ const ROUND_SPAWN_POSITIONS = {
 
 function GameWorld({
   onHelp,
+  onCashCollect,
   round,
   canHelp,
   controlsEnabled,
@@ -120,8 +122,7 @@ function GameWorld({
     }, 1800);
   };
 
-  const positions =
-    ROUND_SPAWN_POSITIONS[Math.min(round, 5)];
+  const positions = ROUND_SPAWN_POSITIONS[Math.min(round, 5)];
 
   return (
     <>
@@ -134,6 +135,11 @@ function GameWorld({
       <ambientLight intensity={0.35} />
 
       <City />
+
+      <Coins
+        playerRef={playerRef}
+        onCollect={onCashCollect}
+      />
 
       <Player
         externalRef={playerRef}
@@ -164,22 +170,27 @@ function GameWorld({
 
 export default function GameScene({
   onHelp,
+  onCashCollect,
   round = 1,
   canHelp = true,
   controlsEnabled = true,
 }) {
   return (
     <Canvas
-      shadows
+      dpr={[1, 1.5]}
       camera={{
         position: [0, 7, 11],
         fov: 60,
       }}
-      gl={{ antialias: true }}
+      gl={{
+        antialias: false,
+        powerPreference: 'high-performance',
+      }}
     >
       <Suspense fallback={null}>
         <GameWorld
           onHelp={onHelp}
+          onCashCollect={onCashCollect}
           round={round}
           canHelp={canHelp}
           controlsEnabled={controlsEnabled}
