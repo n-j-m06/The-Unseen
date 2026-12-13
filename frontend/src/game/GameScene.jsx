@@ -1,6 +1,6 @@
 
-import { useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useCallback, useRef, useState } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense } from 'react';
 
 import Traffic from './Traffic';
@@ -108,9 +108,28 @@ function GameWorld({
   round,
   canHelp,
   controlsEnabled,
+  onMapUpdate,
 }) {
   const playerRef = useRef(null);
+  const playerMapTimerRef = useRef(0);
   const [healingActive, setHealingActive] = useState(false);
+  const [civilianMapData, setCivilianMapData] = useState([]);
+
+const updateCivilianMap = useCallback((civilian) => {
+  setCivilianMapData((current) => {
+    const existing = current.findIndex(
+      (item) => item.name === civilian.name
+    );
+
+    if (existing === -1) {
+      return [...current, civilian];
+    }
+
+    const updated = [...current];
+    updated[existing] = civilian;
+    return updated;
+  });
+}, []);
 
   const activateHealing = () => {
     if (!canHelp) return;
@@ -123,6 +142,26 @@ function GameWorld({
   };
 
   const positions = ROUND_SPAWN_POSITIONS[Math.min(round, 5)];
+  useFrame((_, delta) => {
+  playerMapTimerRef.current -= delta;
+
+  if (playerMapTimerRef.current <= 0) {
+    const player = playerRef.current;
+
+    if (player) {
+      onMapUpdate?.({
+        player: {
+          x: player.position.x,
+          z: player.position.z,
+          rotation: player.rotation.y,
+        },
+        civilians: civilianMapData,
+      });
+    }
+
+    playerMapTimerRef.current = 0.12;
+  }
+});
 
   return (
     <>
@@ -159,6 +198,7 @@ function GameWorld({
           name={name}
           position={positions[index]}
           onHelp={onHelp}
+          onPositionUpdate={updateCivilianMap}
           healingActive={healingActive}
           playerRef={playerRef}
           canHelp={canHelp}
@@ -174,6 +214,7 @@ export default function GameScene({
   round = 1,
   canHelp = true,
   controlsEnabled = true,
+  onMapUpdate,
 }) {
   return (
     <Canvas
@@ -194,6 +235,7 @@ export default function GameScene({
           round={round}
           canHelp={canHelp}
           controlsEnabled={controlsEnabled}
+          onMapUpdate={onMapUpdate}
         />
       </Suspense>
     </Canvas>

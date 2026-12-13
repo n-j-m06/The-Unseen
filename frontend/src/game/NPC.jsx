@@ -101,6 +101,7 @@ function NPC({
   position = [3, 0, -2],
   name = 'Civilian',
   onHelp,
+  onPositionUpdate,
   healingActive = false,
   playerRef,
   canHelp = true,
@@ -110,6 +111,7 @@ function NPC({
   const headRef = useRef();
 
   const helpedRef = useRef(false);
+  const mapUpdateTimerRef = useRef(0);
   const homeRef = useRef({ x: position[0], z: position[2] });
   const targetRef = useRef({ x: position[0], z: position[2] });
   const wanderTimerRef = useRef(Math.random() * 3);
@@ -150,6 +152,18 @@ function NPC({
     if (!groupRef.current) return;
 
     const npc = groupRef.current;
+    mapUpdateTimerRef.current -= delta;
+
+if (mapUpdateTimerRef.current <= 0) {
+  onPositionUpdate?.({
+    name,
+    x: npc.position.x,
+    z: npc.position.z,
+    helped: helpedRef.current,
+  });
+
+  mapUpdateTimerRef.current = 0.12;
+}
     const player = playerRef?.current;
 
     // Gentle idle animation.

@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import GameScene from './game/GameScene';
+import CityMap from './game/CityMap';
 import GameTimer from './game/GameTimer';
 import { createRipple } from './game/rippleEffects';
 
@@ -27,6 +28,7 @@ function App() {
   const [gameStarted, setGameStarted] = useState(false);
   const [showBriefing, setShowBriefing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mapData, setMapData] = useState(null);
 
   const [controlsReady, setControlsReady] = useState(false);
   const [pressedKeys, setPressedKeys] = useState([]);
@@ -435,7 +437,10 @@ function App() {
             round={round}
             canHelp={gameStatus === 'playing' && controlsReady}
             controlsEnabled={controlsReady}
+            onMapUpdate={setMapData}
           />
+          
+          <CityMap mapData={mapData} />
 
           {/* CONTROL AWARENESS OVERLAY */}
           {!controlsReady && (
