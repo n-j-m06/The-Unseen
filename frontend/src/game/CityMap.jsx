@@ -38,18 +38,42 @@ function toMapY(z) {
 
 export default function CityMap({ mapData }) {
   const [expanded, setExpanded] = useState(false);
+  const [minimized, setMinimized] = useState(false);
 
   const player = mapData?.player;
   const civilians = mapData?.civilians || [];
+
+  if (minimized) {
+  return (
+    <button
+      onClick={() => setMinimized(false)}
+      style={{
+        position: 'absolute',
+        top: 85,
+        right: 16,
+        zIndex: 35,
+        padding: '10px 15px',
+        borderRadius: 10,
+        border: '1px solid rgba(100, 190, 220, 0.5)',
+        background: 'rgba(5, 13, 24, 0.94)',
+        color: '#bcefff',
+        fontWeight: 700,
+        cursor: 'pointer',
+      }}
+    >
+      🗺 OPEN MAP
+    </button>
+  );
+}
 
   return (
     <div
       style={{
         position: 'absolute',
-        top: 16,
-        left: 16,
+        top: 85,
+        right: 16,
         zIndex: 35,
-        width: expanded ? 'min(85vw, 560px)' : 190,
+        width: expanded ? 'min(65vw, 430px)' : 190,
         background: 'rgba(5, 13, 24, 0.94)',
         border: '1px solid rgba(100, 190, 220, 0.5)',
         borderRadius: 14,
@@ -73,7 +97,26 @@ export default function CityMap({ mapData }) {
         <span>CITY MAP</span>
 
         <button
+  onClick={() => {
+    setMinimized(true);
+    setExpanded(false);
+  }}
+  style={{
+    background: 'rgba(255, 80, 90, 0.15)',
+    color: '#ff9ba3',
+    border: '1px solid rgba(255, 100, 110, 0.4)',
+    borderRadius: 6,
+    padding: '4px 8px',
+    cursor: 'pointer',
+  }}
+  title="Minimize map"
+>
+  −
+</button>
+
+        <button
           onClick={() => setExpanded((value) => !value)}
+          
           style={{
             background: 'rgba(70, 160, 190, 0.2)',
             color: '#bcefff',
