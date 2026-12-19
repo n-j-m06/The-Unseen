@@ -166,12 +166,6 @@ Sometimes, the greatest heroes are the ones nobody sees.
 
 ---
 
-## 👥 Contributors
-
-Developed as a hackathon project.
-
----
-
 <p align="center">
   <b>THE UNSEEN</b><br/>
   <i>Be the hero. Stay unseen.</i>
