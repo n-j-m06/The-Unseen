@@ -1,18 +1,25 @@
-# 🌃 THE UNSEEN 
+# 🌃 THE UNSEEN
 
 ### When darkness falls, someone rises.
 
 **The world doesn't need to know who saved it.**
 
-The Unseen  is a 3D city-based rescue game where players take on the role of an unseen hero. Your mission is to navigate a city in crisis, locate civilians, and rescue them before time runs out.
+**The Unseen** is a 3D city-based rescue game where players take on the role of an unseen hero. Your mission is to navigate a city in crisis, locate civilians, collect cash, and rescue as many people as possible before time runs out.
 
 You don't need recognition to be a hero. You just need to make a difference.
 
 ---
 
+## 🌐 Live Demo
+
+- **AWS Deployment:** [Play The Unseen](https://the-unseen.amplify.app/)
+- **Vercel Deployment:** [Play The Unseen](https://the-unseen-vert.vercel.app/)
+
+---
+
 ## 🎮 About the Game
 
-The city is in danger, and people need help. As an anonymous hero, you must explore the urban environment, find civilians, and bring them to safety.
+The city is in danger, and people need help. As an anonymous hero, you must explore the urban environment, find civilians, collect resources, and bring people to safety.
 
 Every second matters. Every rescue counts.
 
@@ -21,7 +28,8 @@ Every second matters. Every rescue counts.
 - Explore the 3D city environment.
 - Find civilians who need help.
 - Rescue as many civilians as possible.
-- Complete the mission before the countdown reaches zero.
+- Collect cash bundles to earn points.
+- Complete each mission before the countdown reaches zero.
 
 ### Current Game Setup
 
@@ -29,10 +37,24 @@ Every second matters. Every rescue counts.
 |---|---|
 | Game Mode | Timed Rescue Mission |
 | Civilians per Round | 12 |
-| Round Duration | 240 seconds |
+| Round 1 Duration | 2 minutes |
+| Later Round Duration | 2 minutes 30 seconds |
+| Cash Bundles per Round | 28 |
+| Points per Cash Bundle | 5 points |
 | Environment | 3D City |
 | Perspective | Third-person |
 | Core Objective | Rescue civilians |
+
+### ⭐ Cash Scoring System
+
+Collect cash bundles throughout the city to earn points and improve your round rating.
+
+| Round Score | Star Rating |
+|---|---|
+| 0–34 points | ☆☆☆ |
+| 35–69 points | ⭐☆☆ |
+| 70–104 points | ⭐⭐☆ |
+| 105+ points | ⭐⭐⭐ |
 
 ---
 
@@ -40,9 +62,12 @@ Every second matters. Every rescue counts.
 
 - **3D City Environment** – Explore an immersive urban environment.
 - **Third-Person Gameplay** – Control your character throughout the city.
-- **Timed Rescue Mission** – Complete your objectives before time runs out.
+- **Timed Rescue Missions** – Complete your objectives before time runs out.
 - **Civilian Rescue System** – Find and rescue civilians across the environment.
-- **Game Progress Tracking** – Keep track of your rescue progress.
+- **Cash Collection System** – Collect cash bundles and earn points.
+- **Star Rating System** – Earn up to three stars based on your round score.
+- **Game Progress Tracking** – Track your score, rescue progress, and best score during your play session.
+- **Multiple Rounds** – Continue your rescue mission across progressively timed rounds.
 - **Immersive Audio** – Separate welcome-screen and gameplay music.
 - **Atmospheric Welcome Screen** – A cinematic introduction to the game.
 
@@ -58,14 +83,18 @@ Every second matters. Every rescue counts.
 - CSS
 
 ### Backend
-- Backend application is maintained separately in the `backend/` directory.
+- No backend service is currently required for the playable frontend version.
+
+### Deployment
+- AWS Amplify Hosting
+- Vercel
 
 ---
 
 ## 📁 Project Structure
 
 ```text
-The Unseen /
+The Unseen/
 │
 ├── frontend/
 │   ├── public/
@@ -107,7 +136,7 @@ git clone <YOUR_REPOSITORY_URL>
 ### 2. Navigate to the Project
 
 ```bash
-cd "The Unseen "
+cd "The Unseen"
 ```
 
 ### 3. Set Up the Frontend
@@ -133,7 +162,7 @@ A hero doesn't always wear a cape.
 
 Sometimes, the greatest heroes are the ones nobody sees.
 
-**THE UNSEEN ** is built around the idea that doing something meaningful matters more than being recognized for it.
+**THE UNSEEN** is built around the idea that doing something meaningful matters more than being recognized for it.
 
 ---
 
@@ -144,6 +173,6 @@ Developed as a hackathon project.
 ---
 
 <p align="center">
-  <b>THE UNSEEN </b><br/>
+  <b>THE UNSEEN</b><br/>
   <i>Be the hero. Stay unseen.</i>
 </p>
